@@ -169,10 +169,10 @@ python -m unittest discover -s hardware_cv/tests -v
 
 ## Team & Contributors
 
-Built with passion for the **University Waste Management Competition**:
+Built with passion by students at **King Salman International University (KSIU)** for the **University Waste Management Competition**:
 
-- **Abdelrahman ([@temsah-dev](https://github.com/temsah-dev))** — `temsah.dev@gmail.com`
-- **Radwa ([@radwa-0001](https://github.com/radwa-0001))**
+- **Abdo ([@temsah-dev](https://github.com/temsah-dev))** — `temsah.dev@gmail.com` · King Salman International University (KSIU)
+- **Radwa ([@radwa-0001](https://github.com/radwa-0001))** · King Salman International University (KSIU)
 
 ---
 
