@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}{{ bin.name }} | EcoFlow{% endblock %}
+
+{% block content %}
+
+<section class="bin-detail-page">
+
+    {% if error %}
+
+        <div class="empty-session-card">
+            <div class="empty-icon">⚠️</div>
+            <div>
+                <h3>{{ error }}</h3>
+                <p>The requested recycling machine could not be found.</p>
+            </div>
+        </div>
+
+    {% else %}
+
+        <a href="/dashboard/" class="back-link">← Back to Dashboard</a>
+
+        <div class="bin-detail-card">
+
+            <div class="bin-detail-icon">
+                ♻️
+            </div>
+
+            <div class="bin-detail-info">
+
+                <span class="machine-status {{ bin.status }}">
+                    ● {{ bin.status|title }}
+                </span>
+
+                <h1>{{ bin.name }}</h1>
+
+                <p class="bin-location">
+                    📍 {{ bin.location }}
+                </p>
+
+                <div class="bin-info-grid">
+
+                    <div>
+                        <span>Device ID</span>
+                        <strong>{{ bin.device_id }}</strong>
+                    </div>
+
+                    <div>
+                        <span>Status</span>
+                        <strong>{{ bin.status|title }}</strong>
+                    </div>
+
+                </div>
+
+                {% if bin.status == "online" %}
+
+                    <div class="recycling-intro">
+                        <h2>Ready to recycle? ♻️</h2>
+
+                        <p>
+                            Start a recycling session, then enter your
+                            phone number on the machine to begin.
+                        </p>
+                    </div>
+
+                    <form
+                        method="POST"
+                        action="/recycling/start/{{ bin.id }}/"
+                    >
+                        {% csrf_token %}
+
+                        <button type="submit" class="primary-btn">
+                            Start Recycling
+                        </button>
+                    </form>
+
+                {% else %}
+
+                    <div class="offline-message">
+                        ⚠️ This machine is currently unavailable.
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

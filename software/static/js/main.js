@@ -1,0 +1,1 @@
+console.log("EcoFlow frontend loaded successfully");

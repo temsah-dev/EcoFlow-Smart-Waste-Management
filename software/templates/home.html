@@ -1,0 +1,616 @@
+{% extends "base.html" %}
+
+{% block title %}
+EcoFlow | Smart Recycling
+{% endblock %}
+
+{% block content %}
+
+<!-- =========================
+     HERO SECTION
+========================= -->
+
+<section class="hero">
+
+    <div class="hero-content">
+
+        <div class="hero-badge">
+            ♻ Smart Recycling for Smart Universities
+        </div>
+
+        <h1>
+            Turn Waste Into
+            <span>Impact.</span>
+        </h1>
+
+        <p>
+            EcoFlow is a smart university waste management system that
+            combines AI-powered waste classification, smart recycling
+            machines, and reward-based recycling to build cleaner,
+            smarter campuses.
+        </p>
+
+        <div class="hero-buttons">
+
+            {% if user.is_authenticated %}
+
+                <a href="/dashboard/" class="primary-btn">
+                    Go to Dashboard →
+                </a>
+
+            {% else %}
+
+                <a href="/register/" class="primary-btn">
+                    Start Recycling →
+                </a>
+
+                <a href="/login/" class="secondary-btn">
+                    Login
+                </a>
+
+            {% endif %}
+
+        </div>
+
+        <div class="hero-trust">
+            <span>✓ AI-powered classification</span>
+            <span>✓ Smart sorting</span>
+            <span>✓ Reward-based recycling</span>
+        </div>
+
+    </div>
+
+
+    <div class="hero-visual">
+
+        <div class="eco-circle">
+            ♻
+        </div>
+
+        <div class="floating-card card-one">
+
+            <span>🤖</span>
+
+            <div>
+                <strong>AI Classification</strong>
+                <small>Smart Waste Detection</small>
+            </div>
+
+        </div>
+
+        <div class="floating-card card-two">
+
+            <span>🏆</span>
+
+            <div>
+                <strong>Earn Points</strong>
+                <small>Recycle & Get Rewarded</small>
+            </div>
+
+        </div>
+
+        <div class="floating-card card-three">
+
+            <span>🌱</span>
+
+            <div>
+                <strong>Make an Impact</strong>
+                <small>Build a Greener Campus</small>
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- =========================
+     STATS SECTION
+========================= -->
+
+<section class="impact-stats">
+
+    <div class="stat-item">
+        <strong>AI</strong>
+        <span>Waste Classification</span>
+    </div>
+
+    <div class="stat-item">
+        <strong>4+</strong>
+        <span>Waste Categories</span>
+    </div>
+
+    <div class="stat-item">
+        <strong>24/7</strong>
+        <span>Smart Monitoring</span>
+    </div>
+
+    <div class="stat-item">
+        <strong>♻</strong>
+        <span>Reward-Based Recycling</span>
+    </div>
+
+</section>
+
+
+<!-- =========================
+     HOW IT WORKS
+========================= -->
+
+<section class="how-it-works">
+
+    <div class="section-heading">
+
+        <p class="section-label">
+            HOW IT WORKS
+        </p>
+
+        <h2>
+            From Waste to Impact
+        </h2>
+
+        <p>
+            Recycling with EcoFlow is simple, smart, and rewarding.
+        </p>
+
+    </div>
+
+
+    <div class="flow-container">
+
+        <div class="flow-step">
+
+            <div class="flow-icon">
+                📱
+            </div>
+
+            <span class="flow-number">
+                01
+            </span>
+
+            <h3>
+                Scan the QR
+            </h3>
+
+            <p>
+                Scan the QR code attached to an EcoFlow smart recycling
+                machine to identify the bin.
+            </p>
+
+        </div>
+
+
+        <div class="flow-arrow">
+            →
+        </div>
+
+
+        <div class="flow-step">
+
+            <div class="flow-icon">
+                ♻️
+            </div>
+
+            <span class="flow-number">
+                02
+            </span>
+
+            <h3>
+                Start Recycling
+            </h3>
+
+            <p>
+                Start your recycling session and use the connected
+                EcoFlow machine.
+            </p>
+
+        </div>
+
+
+        <div class="flow-arrow">
+            →
+        </div>
+
+
+        <div class="flow-step">
+
+            <div class="flow-icon">
+                🗑️
+            </div>
+
+            <span class="flow-number">
+                03
+            </span>
+
+            <h3>
+                Insert Waste
+            </h3>
+
+            <p>
+                Place your recyclable item into the smart machine.
+            </p>
+
+        </div>
+
+
+        <div class="flow-arrow">
+            →
+        </div>
+
+
+        <div class="flow-step">
+
+            <div class="flow-icon">
+                🤖
+            </div>
+
+            <span class="flow-number">
+                04
+            </span>
+
+            <h3>
+                AI Classifies
+            </h3>
+
+            <p>
+                The AI system identifies the material as Plastic,
+                Paper, Metal, or Unknown.
+            </p>
+
+        </div>
+
+
+        <div class="flow-arrow">
+            →
+        </div>
+
+
+        <div class="flow-step">
+
+            <div class="flow-icon">
+                ⚙️
+            </div>
+
+            <span class="flow-number">
+                05
+            </span>
+
+            <h3>
+                Smart Sorting
+            </h3>
+
+            <p>
+                The Arduino-driven servo mechanism directs
+                the waste to the correct compartment.
+            </p>
+
+        </div>
+
+
+        <div class="flow-arrow">
+            →
+        </div>
+
+
+        <div class="flow-step">
+
+            <div class="flow-icon">
+                🏆
+            </div>
+
+            <span class="flow-number">
+                06
+            </span>
+
+            <h3>
+                Earn Points
+            </h3>
+
+            <p>
+                Your recycling transaction is recorded and points
+                are added to your account.
+            </p>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- =========================
+     WASTE CATEGORIES
+========================= -->
+
+<section class="features">
+
+    <div class="section-heading">
+
+        <p class="section-label">
+            SMART CLASSIFICATION
+        </p>
+
+        <h2>
+            Know What You Recycle
+        </h2>
+
+        <p>
+            EcoFlow identifies different waste materials and helps
+            route them to the appropriate recycling compartment.
+        </p>
+
+    </div>
+
+
+    <div class="feature-grid">
+
+        <div class="feature-card">
+
+            <div class="feature-icon">
+                🧴
+            </div>
+
+            <h3>
+                Plastic
+            </h3>
+
+            <p>
+                Plastic bottles, containers, and recyclable plastic items.
+            </p>
+
+        </div>
+
+
+        <div class="feature-card">
+
+            <div class="feature-icon">
+                📄
+            </div>
+
+            <h3>
+                Paper
+            </h3>
+
+            <p>
+                Paper, documents, cardboard, and other paper-based waste.
+            </p>
+
+        </div>
+
+
+        <div class="feature-card">
+
+            <div class="feature-icon">
+                🥫
+            </div>
+
+            <h3>
+                Metal
+            </h3>
+
+            <p>
+                Metal cans and other recyclable metal materials.
+            </p>
+
+        </div>
+
+
+        <div class="feature-card">
+
+            <div class="feature-icon">
+                ❓
+            </div>
+
+            <h3>
+                Unknown
+            </h3>
+
+            <p>
+                Items that cannot be confidently classified by the AI system.
+            </p>
+
+        </div>
+
+    </div>
+
+</section>
+
+<!-- =========================
+     SMART TECHNOLOGY
+========================= -->
+
+<section class="technology-section">
+
+    <div class="technology-content">
+
+        <div class="technology-info">
+
+            <p class="section-label">
+                SMART TECHNOLOGY
+            </p>
+
+            <h2>
+                More Than Just a Recycling Bin
+            </h2>
+
+            <p>
+                EcoFlow connects software, artificial intelligence, and
+                smart hardware into one integrated recycling experience.
+            </p>
+
+
+            <div class="technology-list">
+
+                <div class="technology-item">
+
+                    <span>🤖</span>
+
+                    <div>
+                        <h3>AI Classification</h3>
+                        <p>
+                            Intelligent identification of waste materials.
+                        </p>
+                    </div>
+
+                </div>
+
+
+                <div class="technology-item">
+
+                    <span>📡</span>
+
+                    <div>
+                        <h3>Connected Smart Bins</h3>
+                        <p>
+                            Each recycling machine has a unique identity
+                            and can be monitored by the system.
+                        </p>
+                    </div>
+
+                </div>
+
+
+                <div class="technology-item">
+
+                    <span>📊</span>
+
+                    <div>
+                        <h3>Digital Tracking</h3>
+                        <p>
+                            Recycling transactions, points, and activity
+                            are recorded digitally.
+                        </p>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="technology-visual">
+
+            <div class="technology-circle">
+                🤖
+            </div>
+
+            <div class="technology-label">
+                AI + IoT + Recycling
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- =========================
+     REWARDS SECTION
+========================= -->
+
+<section class="rewards-section">
+
+    <div class="rewards-card">
+
+        <div class="rewards-icon">
+            🏆
+        </div>
+
+        <div>
+
+            <p class="section-label">
+                RECYCLING REWARDS
+            </p>
+
+            <h2>
+                Every Recycle Counts.
+            </h2>
+
+            <p>
+                EcoFlow rewards students for their recycling activity.
+                Earn points, track your progress, and compete with
+                other students on the leaderboard.
+            </p>
+
+            <a href="/leaderboard/" class="secondary-btn">
+                View Leaderboard →
+            </a>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- =========================
+     ABOUT SECTION
+========================= -->
+
+<section class="about-section">
+
+    <div class="section-heading">
+
+        <p class="section-label">
+            ABOUT ECOFLOW
+        </p>
+
+        <h2>
+            Building Smarter and Cleaner Universities
+        </h2>
+
+        <p>
+            EcoFlow aims to transform traditional waste collection
+            into an intelligent, connected, and rewarding experience.
+            By combining AI, IoT, and a digital platform, we make
+            sustainable behavior easier to understand and easier to adopt.
+        </p>
+
+    </div>
+
+</section>
+
+
+<!-- =========================
+     FINAL CTA
+========================= -->
+
+<section class="final-cta">
+
+    <div>
+
+        <p class="section-label">
+            START TODAY
+        </p>
+
+        <h2>
+            Ready to Make a Difference?
+        </h2>
+
+        <p>
+            Join EcoFlow and become part of a smarter,
+            cleaner university community.
+        </p>
+
+        {% if user.is_authenticated %}
+
+            <a href="/dashboard/" class="primary-btn">
+                Go to Dashboard →
+            </a>
+
+        {% else %}
+
+            <a href="/register/" class="primary-btn">
+                Create Your Account →
+            </a>
+
+        {% endif %}
+
+    </div>
+
+</section>
+
+{% endblock %}

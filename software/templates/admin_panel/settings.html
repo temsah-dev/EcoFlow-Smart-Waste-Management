@@ -1,0 +1,105 @@
+{% extends "admin_panel/base_admin.html" %}
+{% block title %}Calibration &amp; Settings | EcoFlow Admin{% endblock %}
+
+{% block content %}
+<div class="ef-page-head">
+  <div>
+    <h1>Calibration &amp; System Settings</h1>
+    <p class="ef-subtitle">Per-compartment ultrasonic empty/full distances (cm), thresholds, points anti-cheat, and DEMO simulator toggle.</p>
+  </div>
+  <span class="ef-badge {% if health.serial_connected %}ef-badge-ok{% else %}ef-badge-warn{% endif %}">
+    Serial: {% if health.serial_connected %}Connected ({{ health.serial_port }}){% else %}Offline{% endif %} &bull; {{ health.firmware_note }}
+  </span>
+</div>
+
+<div class="ef-card">
+  <h2>System, Simulator &amp; Points Settings</h2>
+  <form method="POST">
+    {% csrf_token %}
+    <input type="hidden" name="form_kind" value="system">
+    <div class="ef-form-grid">
+      <div class="ef-field">
+        <label>
+          <input type="checkbox" name="simulator_enabled" {% if sys_cfg.simulator_enabled %}checked{% endif %} style="width:auto;">
+          Enable DEMO DATA Simulator (no hardware needed)
+        </label>
+        <div class="ef-kpi-note">Status: {% if sim_running %}Running (badged DEMO DATA){% else %}Stopped{% endif %}</div>
+      </div>
+      <div class="ef-field">
+        <label>
+          <input type="checkbox" name="award_points_on_override" {% if sys_cfg.award_points_on_override %}checked{% endif %} style="width:auto;">
+          Award student points on manual override
+        </label>
+        <div class="ef-kpi-note">Overrides are always logged as manual_override &amp; excluded from accuracy</div>
+      </div>
+      <div class="ef-field">
+        <label for="stale_timeout_seconds">Stale Offline Timeout (seconds)</label>
+        <input id="stale_timeout_seconds" type="number" name="stale_timeout_seconds" value="{{ sys_cfg.stale_timeout_seconds }}" min="15" max="3600">
+      </div>
+      <div class="ef-field">
+        <label for="daily_points_cap">Student Daily Points Cap</label>
+        <input id="daily_points_cap" type="number" name="daily_points_cap" value="{{ sys_cfg.daily_points_cap }}" min="0">
+      </div>
+      <div class="ef-field">
+        <label for="points_cooldown_seconds">Award Cooldown (seconds)</label>
+        <input id="points_cooldown_seconds" type="number" name="points_cooldown_seconds" value="{{ sys_cfg.points_cooldown_seconds }}" min="0">
+      </div>
+      <div class="ef-field">
+        <label for="points_plastic">Plastic Points</label>
+        <input id="points_plastic" type="number" name="points_plastic" value="{{ sys_cfg.points_plastic }}" min="0">
+      </div>
+      <div class="ef-field">
+        <label for="points_paper">Paper Points</label>
+        <input id="points_paper" type="number" name="points_paper" value="{{ sys_cfg.points_paper }}" min="0">
+      </div>
+      <div class="ef-field">
+        <label for="points_metal">Metal Points</label>
+        <input id="points_metal" type="number" name="points_metal" value="{{ sys_cfg.points_metal }}" min="0">
+      </div>
+      <div class="ef-field">
+        <label for="points_other">Other Points (default 0)</label>
+        <input id="points_other" type="number" name="points_other" value="{{ sys_cfg.points_other }}" min="0">
+      </div>
+    </div>
+    <div style="margin-top:14px;">
+      <button type="submit" class="ef-btn ef-btn-primary">Save System Settings</button>
+    </div>
+  </form>
+</div>
+
+{% for b in bins %}
+<div class="ef-card">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+    <h2 style="margin:0;">{{ b.name }} <small style="color:var(--ef-muted);">({{ b.device_id }})</small></h2>
+    <span class="ef-badge {% if b.is_demo %}ef-badge-demo{% else %}ef-badge-live{% endif %}">{% if b.is_demo %}DEMO DATA{% else %}LIVE{% endif %}</span>
+  </div>
+
+  {% if b.has_blind_zone_warning %}
+    <div class="ef-banner ef-banner-warn">
+      Blind-Zone Warning: One or more compartments have full_cm &lt; 5.0 cm. HC-SR04 ultrasonics fail below ~2&ndash;5 cm!
+    </div>
+  {% endif %}
+
+  <form method="POST">
+    {% csrf_token %}
+    <input type="hidden" name="form_kind" value="bin_calibration">
+    <input type="hidden" name="bin_id" value="{{ b.id }}">
+    <div class="ef-form-grid">
+      <div class="ef-field"><label>Paper Empty (cm)</label><input type="number" step="0.5" name="paper_empty_cm" value="{{ b.paper_empty_cm }}"></div>
+      <div class="ef-field"><label>Paper Full (cm, &ge;5 recommended)</label><input type="number" step="0.5" name="paper_full_cm" value="{{ b.paper_full_cm }}"></div>
+      <div class="ef-field"><label>Plastic Empty (cm)</label><input type="number" step="0.5" name="plastic_empty_cm" value="{{ b.plastic_empty_cm }}"></div>
+      <div class="ef-field"><label>Plastic Full (cm, &ge;5 recommended)</label><input type="number" step="0.5" name="plastic_full_cm" value="{{ b.plastic_full_cm }}"></div>
+      <div class="ef-field"><label>Metal Empty (cm)</label><input type="number" step="0.5" name="metal_empty_cm" value="{{ b.metal_empty_cm }}"></div>
+      <div class="ef-field"><label>Metal Full (cm, &ge;5 recommended)</label><input type="number" step="0.5" name="metal_full_cm" value="{{ b.metal_full_cm }}"></div>
+      <div class="ef-field"><label>Other Empty (cm)</label><input type="number" step="0.5" name="other_empty_cm" value="{{ b.other_empty_cm }}"></div>
+      <div class="ef-field"><label>Other Full (cm, &ge;5 recommended)</label><input type="number" step="0.5" name="other_full_cm" value="{{ b.other_full_cm }}"></div>
+      <div class="ef-field"><label>Warning Threshold (%)</label><input type="number" name="warning_threshold" value="{{ b.warning_threshold }}" min="10" max="95"></div>
+      <div class="ef-field"><label>Critical Threshold (%)</label><input type="number" name="critical_threshold" value="{{ b.critical_threshold }}" min="20" max="100"></div>
+    </div>
+    <div style="margin-top:12px;">
+      <button type="submit" class="ef-btn ef-btn-primary">Save Calibration for {{ b.device_id }}</button>
+    </div>
+  </form>
+</div>
+{% endfor %}
+{% endblock %}

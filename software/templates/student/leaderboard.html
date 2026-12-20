@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Leaderboard | EcoFlow{% endblock %}
+
+{% block content %}
+
+<section class="dashboard-page">
+
+<div class="dashboard-header">
+
+    <div>
+        <p class="dashboard-label">LEADERBOARD</p>
+
+        <h1>Top Recycling Students 🏆</h1>
+
+        <p class="dashboard-subtitle">
+            See how students are contributing to a cleaner university.
+        </p>
+    </div>
+
+</div>
+
+
+{% if users %}
+
+    <div class="transactions-card">
+
+        {% for student in users %}
+
+            <div class="transaction-row">
+
+                <!-- Rank -->
+
+                <div class="transaction-material">
+
+                    {% if forloop.counter == 1 %}
+                        🥇
+
+                    {% elif forloop.counter == 2 %}
+                        🥈
+
+                    {% elif forloop.counter == 3 %}
+                        🥉
+
+                    {% else %}
+                        #{{ forloop.counter }}
+
+                    {% endif %}
+
+                </div>
+
+
+                <!-- Student -->
+
+                <div class="transaction-details">
+
+                    <h3>
+
+                        {% if student.first_name %}
+
+                            {{ student.first_name }}
+
+                            {% if student.last_name %}
+                                {{ student.last_name|slice:":1" }}.
+                            {% endif %}
+
+                        {% else %}
+
+                            Student #{{ forloop.counter }}
+
+                        {% endif %}
+
+                    </h3>
+
+                </div>
+
+
+                <!-- Points -->
+
+                <div class="transaction-points">
+
+                    {{ student.points }} pts
+
+                </div>
+
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+
+{% else %}
+
+    <div class="empty-session-card">
+
+        <div class="empty-icon">
+            🏆
+        </div>
+
+        <div>
+
+            <h3>No students yet</h3>
+
+            <p>
+                The leaderboard will appear here once students
+                start recycling.
+            </p>
+
+        </div>
+
+    </div>
+
+{% endif %}
+
+</section>
+
+{% endblock %}

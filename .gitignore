@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+env/
+
+# Environment & secrets
+.env
+.env.local
+*.secret
+
+# Local database & runtime logs
+db.sqlite3
+db.sqlite3-journal
+*.log
+logs/
+hardware_cv/logs/
+software/backups/
+
+# Large trained model weights (download separately or train via scripts)
+hardware_cv/models/*.pt
+hardware_cv/models/*.pth
+hardware_cv/models/*.onnx
+
+# Node / Build artifacts
+node_modules/
+.cloudflare/
+.netlify/
+dist/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

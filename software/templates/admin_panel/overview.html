@@ -1,0 +1,165 @@
+{% extends "admin_panel/base_admin.html" %}
+{% load static %}
+{% block title %}Live Overview | EcoFlow Admin{% endblock %}
+
+{% block content %}
+<div class="ef-page-head">
+  <div>
+    <h1>Live Bin Overview</h1>
+    <p class="ef-subtitle">Real-time fill levels (height %, never kg), firmware mode, and active alerts.</p>
+  </div>
+  <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+    <span id="conn-badge" class="ef-badge ef-badge-ok"><span class="ef-conn-dot" id="conn-dot"></span><span id="conn-text">Connecting...</span></span>
+    <span id="sim-badge" class="ef-badge ef-badge-demo" style="display:none;">SIMULATOR ON (DEMO DATA)</span>
+    <a href="{% url 'admin_export_events_csv' %}" class="ef-btn ef-btn-secondary">Export Events CSV</a>
+    <a href="{% url 'admin_export_readings_csv' %}" class="ef-btn ef-btn-secondary">Export Readings CSV</a>
+  </div>
+</div>
+
+<div id="alert-banner-wrap"></div>
+<div id="bins-wrap">
+  <div class="ef-empty">Loading live bin telemetry...</div>
+</div>
+
+<div class="ef-card" style="margin-top:18px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+    <h2 style="margin:0;">Recent Item Events</h2>
+    <a href="{% url 'admin_history' %}" class="ef-btn ef-btn-secondary">Full History &amp; Charts</a>
+  </div>
+  <div class="ef-table-wrap">
+    <table class="ef-table">
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>Bin</th>
+          <th>Material</th>
+          <th>Confidence</th>
+          <th>Source</th>
+          <th>Points</th>
+          <th>Data</th>
+        </tr>
+      </thead>
+      <tbody id="recent-events-body">
+        <tr><td colspan="7" class="ef-empty">Loading events...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/live_client.js' %}"></script>
+<script>
+(function () {
+  var initialSnapshot = {{ snapshot_json|safe }};
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function renderSnapshot(data) {
+    var simBadge = document.getElementById("sim-badge");
+    simBadge.style.display = data.simulator_enabled ? "inline-flex" : "none";
+
+    // Active Alert Banner
+    var alertWrap = document.getElementById("alert-banner-wrap");
+    if (data.alerts && data.alerts.length > 0) {
+      var hasCrit = data.alerts.some(function (a) { return a.severity === "critical"; });
+      var first = data.alerts[0];
+      alertWrap.innerHTML =
+        '<div class="ef-banner ' + (hasCrit ? 'ef-banner-crit' : 'ef-banner-warn') + '">' +
+        '<span>' + esc(data.alerts.length) + ' active alert(s): ' + esc(first.message) + '</span>' +
+        '<a href="/admin-panel/alerts/" class="ef-btn ef-btn-secondary">Manage Alerts</a>' +
+        '</div>';
+    } else {
+      alertWrap.innerHTML = "";
+    }
+
+    // Bins & 4-compartment gauges
+    var binsWrap = document.getElementById("bins-wrap");
+    if (!data.bins || data.bins.length === 0) {
+      binsWrap.innerHTML = '<div class="ef-empty">No bins registered yet.</div>';
+    } else {
+      binsWrap.innerHTML = data.bins.map(function (b) {
+        var comps = ["paper", "plastic", "metal", "other"].map(function (name) {
+          var c = b.compartments[name] || { fill_percent: null, level: "nodata", display_text: "No data", status: "no_data" };
+          var width = c.fill_percent != null ? c.fill_percent : (c.status === "possibly_full_blind_zone" ? 100 : 0);
+          var note = c.distance_cm != null ? (c.distance_cm + " cm") : c.status.replace(/_/g, " ");
+          return (
+            '<div class="ef-gauge">' +
+              '<div class="ef-gauge-head"><span>' + esc(name) + '</span>' +
+              '<span class="ef-badge ef-badge-' + (c.level === 'warning' ? 'warn' : (c.level === 'critical' ? 'crit' : c.level)) + '">' + esc(c.level) + '</span></div>' +
+              '<div class="ef-gauge-pct">' + esc(c.display_text) + '</div>' +
+              '<div class="ef-gauge-bar"><div class="ef-gauge-fill ef-fill-' + esc(c.level) + '" style="width:' + width + '%"></div></div>' +
+              '<div class="ef-kpi-note">' + esc(note) + '</div>' +
+            '</div>'
+          );
+        }).join("");
+
+        var stuckHtml = b.is_stuck
+          ? '<div class="ef-banner ef-banner-crit" style="margin-top:10px;">ITEM STUCK ON PLATE — auto re-sort disabled. <a href="/admin-panel/operator/" class="ef-btn ef-btn-secondary">Open Operator</a></div>'
+          : '';
+
+        var ageText = b.last_reading_age_s != null ? (b.last_reading_age_s + "s ago") : "no sensor reading yet";
+        var fwNote = b.firmware_mode === "legacy" ? "Legacy firmware — updates after each throw" : esc(b.firmware_note);
+
+        return (
+          '<div class="ef-card">' +
+            '<div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">' +
+              '<div>' +
+                '<h2 style="margin:0;">' + esc(b.name) + ' <small style="color:var(--ef-muted); font-weight:500;">(' + esc(b.device_id) + ')</small></h2>' +
+                '<div class="ef-subtitle">' + esc(b.location) + ' &bull; Sensor update: ' + esc(ageText) + ' &bull; ' + fwNote + '</div>' +
+              '</div>' +
+              '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+                '<span class="ef-badge ' + (b.is_demo ? 'ef-badge-demo' : 'ef-badge-live') + '">' + esc(b.data_badge) + '</span>' +
+                '<span class="ef-badge ' + (b.online ? 'ef-badge-ok' : 'ef-badge-crit') + '">' + (b.online ? 'ONLINE' : 'OFFLINE') + '</span>' +
+                '<span class="ef-badge ef-badge-nodata">CV: ' + esc(b.cv_state) + '</span>' +
+              '</div>' +
+            '</div>' +
+            stuckHtml +
+            '<div class="ef-gauge-grid">' + comps + '</div>' +
+          '</div>'
+        );
+      }).join("");
+    }
+
+    // Recent Events Table
+    var evBody = document.getElementById("recent-events-body");
+    if (!data.recent_events || data.recent_events.length === 0) {
+      evBody.innerHTML = '<tr><td colspan="7" class="ef-empty">No item events recorded yet.</td></tr>';
+    } else {
+      evBody.innerHTML = data.recent_events.map(function (ev) {
+        var srcLabel = ev.source + (ev.override_key ? " [" + ev.override_key + "]" : "") + (ev.is_rejected ? " (REJECTED)" : "");
+        return (
+          '<tr>' +
+            '<td>' + esc((ev.created_at || "").replace("T", " ").slice(0, 19)) + '</td>' +
+            '<td>' + esc(ev.bin_name) + '</td>' +
+            '<td><strong>' + esc(ev.material) + '</strong></td>' +
+            '<td>' + Math.round((ev.confidence || 0) * 100) + '%</td>' +
+            '<td>' + esc(srcLabel) + '</td>' +
+            '<td>+' + esc(ev.points) + '</td>' +
+            '<td><span class="ef-badge ' + (ev.is_demo ? 'ef-badge-demo' : 'ef-badge-live') + '">' + esc(ev.data_badge) + '</span></td>' +
+          '</tr>'
+        );
+      }).join("");
+    }
+  }
+
+  renderSnapshot(initialSnapshot);
+
+  var client = new EcoFlowLiveClient({
+    sseUrl: "/api/hardware/stream/",
+    pollUrl: "/api/hardware/live-state/",
+    onData: renderSnapshot,
+    onStatus: function (mode, label) {
+      var dot = document.getElementById("conn-dot");
+      var txt = document.getElementById("conn-text");
+      dot.className = "ef-conn-dot" + (mode === "sse" ? "" : (mode === "fallback" ? " fallback" : " offline"));
+      txt.textContent = label;
+    }
+  });
+  client.start();
+})();
+</script>
+{% endblock %}

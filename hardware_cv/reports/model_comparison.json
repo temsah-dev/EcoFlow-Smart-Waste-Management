@@ -1,0 +1,46 @@
+{
+  "chosen_by": "validation macro-F1, accuracy as tie-breaker; test set evaluated only after selection",
+  "winner": {
+    "model": "efficientnet_v2_s",
+    "checkpoint": "C:\\EcoFlow_SWMS\\new_computer_vision\\public4_cv_project\\models\\efficientnet_v2_s_best.pt",
+    "best_epoch": 18,
+    "best_val_accuracy": 0.9734748010610079,
+    "best_val_macro_f1": 0.9710383575943349,
+    "epochs_completed": 25,
+    "seconds": 791.0598764419556,
+    "history": "C:\\EcoFlow_SWMS\\new_computer_vision\\public4_cv_project\\reports\\history_efficientnet_v2_s.json"
+  },
+  "all_candidates": [
+    {
+      "model": "convnext_tiny",
+      "checkpoint": "C:\\EcoFlow_SWMS\\new_computer_vision\\public4_cv_project\\models\\convnext_tiny_best.pt",
+      "best_epoch": 15,
+      "best_val_accuracy": 0.9734748010610079,
+      "best_val_macro_f1": 0.9681622067659357,
+      "epochs_completed": 22,
+      "seconds": 606.343154668808,
+      "history": "C:\\EcoFlow_SWMS\\new_computer_vision\\public4_cv_project\\reports\\history_convnext_tiny.json"
+    },
+    {
+      "model": "efficientnet_v2_s",
+      "checkpoint": "C:\\EcoFlow_SWMS\\new_computer_vision\\public4_cv_project\\models\\efficientnet_v2_s_best.pt",
+      "best_epoch": 18,
+      "best_val_accuracy": 0.9734748010610079,
+      "best_val_macro_f1": 0.9710383575943349,
+      "epochs_completed": 25,
+      "seconds": 791.0598764419556,
+      "history": "C:\\EcoFlow_SWMS\\new_computer_vision\\public4_cv_project\\reports\\history_efficientnet_v2_s.json"
+    },
+    {
+      "model": "convnext_small",
+      "checkpoint": "C:\\EcoFlow_SWMS\\new_computer_vision\\public4_cv_project\\models\\convnext_small_best.pt",
+      "best_epoch": 7,
+      "best_val_accuracy": 0.9549071618037135,
+      "best_val_macro_f1": 0.9489947344206566,
+      "epochs_completed": 14,
+      "seconds": 507.4205048084259,
+      "history": "C:\\EcoFlow_SWMS\\new_computer_vision\\public4_cv_project\\reports\\history_convnext_small.json"
+    }
+  ],
+  "best_model_path": "C:\\EcoFlow_SWMS\\new_computer_vision\\public4_cv_project\\models\\best_model.pt"
+}

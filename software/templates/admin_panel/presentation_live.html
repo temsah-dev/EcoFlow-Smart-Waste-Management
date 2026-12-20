@@ -1,0 +1,133 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EcoFlow SWMS — Live Presentation View</title>
+  <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+</head>
+<body class="ef-presentation">
+  <div class="ef-pres-wrap">
+    <header class="ef-pres-header">
+      <div>
+        <h1 class="ef-pres-title">&#9851; EcoFlow Smart Waste Management System</h1>
+        <div id="pres-subtitle" style="color:#94a3b8; font-size:1.05rem;">Live Bin Fill Levels (%) &amp; AI Classification Stream — Height Sensors Only (No Weight/kg)</div>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <span id="pres-data-badge" class="ef-badge ef-badge-live" style="font-size:0.95rem; padding:6px 14px;">LIVE</span>
+        <span id="pres-conn-badge" class="ef-badge ef-badge-ok" style="font-size:0.85rem; padding:6px 12px;">
+          <span id="pres-conn-dot" class="ef-conn-dot"></span><span id="pres-conn-text">Connecting...</span>
+        </span>
+      </div>
+    </header>
+
+    <div id="pres-alert-bar"></div>
+
+    <div class="ef-pres-grid">
+      <section id="pres-bins"></section>
+      <aside class="ef-pres-card">
+        <h2 style="margin:0 0 12px; font-size:1.3rem; color:#86efac;">Live Classification Ticker</h2>
+        <div id="pres-ticker"></div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="{% static 'js/live_client.js' %}"></script>
+  <script>
+  (function () {
+    var initial = {{ snapshot_json|safe }};
+
+    function esc(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function render(data) {
+      var badge = document.getElementById("pres-data-badge");
+      if (data.simulator_enabled) {
+        badge.className = "ef-badge ef-badge-demo";
+        badge.textContent = "DEMO DATA (SIMULATOR)";
+      } else {
+        badge.className = "ef-badge ef-badge-live";
+        badge.textContent = "LIVE HARDWARE";
+      }
+
+      var alertBar = document.getElementById("pres-alert-bar");
+      if (data.alerts && data.alerts.length > 0) {
+        alertBar.innerHTML =
+          '<div class="ef-banner ef-banner-crit" style="font-size:1.1rem;">ALERT: ' +
+          esc(data.alerts[0].message) + '</div>';
+      } else {
+        alertBar.innerHTML = "";
+      }
+
+      var binsEl = document.getElementById("pres-bins");
+      var binsToShow = (data.bins || []).slice(0, 3);
+      binsEl.innerHTML = binsToShow.map(function (b) {
+        var gauges = ["paper", "plastic", "metal", "other"].map(function (name) {
+          var c = b.compartments[name] || { fill_percent: null, level: "nodata", display_text: "No data" };
+          var w = c.fill_percent != null ? c.fill_percent : (c.status === "possibly_full_blind_zone" ? 100 : 0);
+          var valTxt = c.fill_percent != null ? (c.fill_percent + "%") : (c.status === "possibly_full_blind_zone" ? "FULL?" : "--");
+          return (
+            '<div class="ef-pres-gauge">' +
+              '<div class="ef-pres-gauge-name">' + esc(name) + '</div>' +
+              '<div class="ef-pres-gauge-val">' + esc(valTxt) + '</div>' +
+              '<div class="ef-pres-bar"><div class="ef-gauge-fill ef-fill-' + esc(c.level) + '" style="width:' + w + '%"></div></div>' +
+              '<div style="margin-top:8px; font-size:0.85rem; color:#94a3b8;">' + esc(c.display_text) + '</div>' +
+            '</div>'
+          );
+        }).join("");
+
+        return (
+          '<div class="ef-pres-card">' +
+            '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
+              '<div><h2 style="margin:0; font-size:1.55rem;">' + esc(b.name) + '</h2>' +
+              '<div style="color:#94a3b8; font-size:0.95rem;">' + esc(b.location) + ' &bull; CV: ' + esc(b.cv_state) + ' &bull; ' + esc(b.firmware_note) + '</div></div>' +
+              '<div style="display:flex; gap:8px;">' +
+                '<span class="ef-badge ' + (b.is_demo ? 'ef-badge-demo' : 'ef-badge-live') + '">' + esc(b.data_badge) + '</span>' +
+                '<span class="ef-badge ' + (b.online ? 'ef-badge-ok' : 'ef-badge-crit') + '">' + (b.online ? 'ONLINE' : 'OFFLINE') + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="ef-pres-gauges">' + gauges + '</div>' +
+          '</div>'
+        );
+      }).join("");
+
+      var ticker = document.getElementById("pres-ticker");
+      var evs = (data.recent_events || []).slice(0, 10);
+      if (evs.length === 0) {
+        ticker.innerHTML = '<div style="color:#94a3b8; padding:16px;">Waiting for classified items...</div>';
+      } else {
+        ticker.innerHTML = evs.map(function (ev) {
+          var tag = ev.source === "manual_override" ? "MANUAL" : (ev.is_rejected ? "UNCERTAIN" : ev.source.toUpperCase());
+          return (
+            '<div class="ef-pres-ticker-item">' +
+              '<div><strong style="font-size:1.1rem; text-transform:uppercase; color:#f8fafc;">' + esc(ev.material) + '</strong> ' +
+              '<span style="color:#94a3b8; font-size:0.85rem;">(' + esc(tag) + ')</span><br>' +
+              '<small style="color:#64748b;">' + esc(ev.bin_name) + ' &bull; ' + esc((ev.created_at || "").slice(11, 19)) + '</small></div>' +
+              '<div style="text-align:right;"><span class="ef-badge ' + (ev.is_demo ? 'ef-badge-demo' : 'ef-badge-live') + '">' + esc(ev.data_badge) + '</span><br>' +
+              '<strong style="color:#4ade80;">' + Math.round((ev.confidence || 0) * 100) + '%</strong></div>' +
+            '</div>'
+          );
+        }).join("");
+      }
+    }
+
+    render(initial);
+
+    var client = new EcoFlowLiveClient({
+      sseUrl: "/api/hardware/stream/",
+      pollUrl: "/api/hardware/live-state/",
+      onData: render,
+      onStatus: function (mode, label) {
+        document.getElementById("pres-conn-dot").className =
+          "ef-conn-dot" + (mode === "sse" ? "" : (mode === "fallback" ? " fallback" : " offline"));
+        document.getElementById("pres-conn-text").textContent = label;
+      }
+    });
+    client.start();
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+﻿actual\predicted,metal,other,paper,plastic
+metal,60,1,0,1
+other,2,90,2,3
+paper,0,1,150,0
+plastic,2,5,0,66

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}Login | EcoFlow{% endblock %}
+
+{% block content %}
+
+<section class="auth-page">
+
+    <div class="auth-card">
+
+        <div class="auth-icon">♻</div>
+
+        <h1>Welcome Back</h1>
+        <p class="auth-subtitle">
+            Login to continue your recycling journey.
+        </p>
+
+        {% if error %}
+            <div class="error-message">
+                {{ error }}
+            </div>
+        {% endif %}
+
+        <form method="POST" class="auth-form">
+            {% csrf_token %}
+            
+            <input type="hidden" name="next" value="{{ next_url }}">
+
+            <label>Phone Number</label>
+            <input
+                type="text"
+                name="phone_number"
+                placeholder="Enter your phone number"
+                required
+            >
+
+            <label>Password</label>
+            <input
+                type="password"
+                name="password"
+                placeholder="Enter your password"
+                required
+            >
+
+            <button type="submit" class="auth-submit">
+                Login
+            </button>
+            
+        </form>
+
+        <p class="auth-footer">
+            Don't have an account?
+            <a href="/register/">Create one</a>
+        </p>
+
+    </div>
+
+</section>
+
+{% endblock %}

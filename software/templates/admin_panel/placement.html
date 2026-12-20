@@ -1,0 +1,156 @@
+{% extends "admin_panel/base_admin.html" %}
+{% load static %}
+{% block title %}Bin Placement &amp; Location Intelligence | EcoFlow Admin{% endblock %}
+
+{% block content %}
+<div class="ef-page-head">
+  <div>
+    <h1>Bin Placement &amp; Location Intelligence</h1>
+    <p class="ef-subtitle">Local 2D schematic campus grid (meters, zero GPS/internet required) + p-median optimizer + telemetry-driven recommendations.</p>
+  </div>
+  <div style="display:flex; gap:6px; flex-wrap:wrap;">
+    <span class="ef-badge ef-badge-assumed">Optimizer Weights: ASSUMED (Admin-Set)</span>
+    <span class="ef-badge ef-badge-live">Hardware Telemetry: MEASURED (LIVE)</span>
+    <span class="ef-badge ef-badge-demo">Multi-Location Seed: DEMO DATA</span>
+  </div>
+</div>
+
+<!-- 1. Interactive 2D Schematic Campus Grid -->
+<div class="ef-card">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+    <div>
+      <h2 style="margin:0;">Interactive 2D Campus Map &amp; p-Median Optimizer</h2>
+      <p class="ef-subtitle">Drag buildings/bins to position them. Connect locations with roads (manual meter distances). Optimizer places <em>k</em> recommended bins on road segments using <strong>ASSUMED (admin-set)</strong> demand weights.</p>
+    </div>
+    <span id="opt-status" class="ef-badge ef-badge-nodata">Ready</span>
+  </div>
+
+  <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px; padding:10px; background:var(--ef-surface-alt); border-radius:10px; border:1px solid var(--ef-border);">
+    <select id="add-type-select" style="padding:7px 10px; border-radius:8px; border:1px solid var(--ef-border);">
+      <option value="cafeteria">Cafeteria (assumed wt 8)</option>
+      <option value="gathering_area">Gathering Area (assumed wt 7)</option>
+      <option value="supermarket">Campus Market (assumed wt 6)</option>
+      <option value="dormitory">Dormitory (assumed wt 6)</option>
+      <option value="lecture_building">Lecture Building (assumed wt 5)</option>
+      <option value="sports_field">Sports Area (assumed wt 5)</option>
+      <option value="library">Library (assumed wt 4)</option>
+      <option value="mosque">Prayer Hall (assumed wt 3)</option>
+      <option value="admin_building">Admin Building (assumed wt 3)</option>
+      <option value="gate">Entry Gate (assumed wt 2)</option>
+      <option value="roundabout">Junction / Roundabout (wt 0)</option>
+    </select>
+    <button type="button" id="btn-add-poi" class="ef-btn ef-btn-secondary">+ Add POI</button>
+    <button type="button" id="btn-connect" class="ef-btn ef-btn-secondary">Connect Road: OFF</button>
+    <button type="button" id="btn-delete" class="ef-btn ef-btn-danger">Delete Selected</button>
+    <span style="width:1px; height:24px; background:var(--ef-border);"></span>
+    <label style="font-size:0.85rem; font-weight:700;">k Bins:
+      <input type="number" id="k-input" value="3" min="1" max="20" style="width:58px; padding:6px; border-radius:6px; border:1px solid var(--ef-border);">
+    </label>
+    <button type="button" id="btn-optimize" class="ef-btn ef-btn-primary">Run p-Median Optimize</button>
+    <button type="button" id="btn-heatmap" class="ef-btn ef-btn-secondary">Toggle Heatmap</button>
+    <label class="ef-btn ef-btn-secondary" style="margin:0;">
+      Upload Floorplan
+      <input type="file" id="bg-file" accept="image/png,image/jpeg" hidden>
+    </label>
+    <button type="button" id="btn-export-png" class="ef-btn ef-btn-secondary">Export PNG</button>
+  </div>
+
+  <div style="border:1px solid var(--ef-border); border-radius:12px; overflow:hidden; background:#fbfdfb;">
+    <svg id="placement-svg" viewBox="0 0 800 460" style="width:100%; height:440px; display:block; user-select:none;"></svg>
+  </div>
+  <div style="display:flex; flex-wrap:wrap; gap:14px; margin-top:8px; font-size:0.82rem; color:var(--ef-muted);">
+    <span>&#9679; Dark circle = Campus POI (<strong>ASSUMED</strong> demand weight)</span>
+    <span>&#9632; Green square = Registered Bin (<strong>LIVE</strong>)</span>
+    <span>&#9632; Purple square = Seeded Bin (<strong>DEMO DATA</strong>)</span>
+    <span>&#9733; Gold star = p-Median Suggested Placement (on road)</span>
+  </div>
+</div>
+
+<!-- 2. Transparent Scoring Formulas (C16) -->
+<div class="ef-card">
+  <h2>Transparent Recommendation Scoring Formulas</h2>
+  <p class="ef-subtitle" style="margin-bottom:10px;">Every recommendation below exposes its exact inputs, provenance badge (<code>MEASURED (LIVE)</code> vs <code>DEMO DATA (seeded)</code>), and formula:</p>
+  <div class="ef-formula-box">
+    <div><strong>1. ADD A BIN HERE:</strong> {{ analytics.formulas.add_bin }}</div>
+    <div style="margin-top:6px;"><strong>2. INCREASE COLLECTION FREQUENCY:</strong> {{ analytics.formulas.increase_collection }}</div>
+    <div style="margin-top:6px;"><strong>3. RELOCATE / REMOVE:</strong> {{ analytics.formulas.relocate_remove }}</div>
+  </div>
+</div>
+
+<!-- 3. Per-Location Telemetry Metrics & Recommendations -->
+<div class="ef-card">
+  <h2>Per-Location Metrics &amp; Recommendations (Last 7 Days)</h2>
+  {% if analytics.rows %}
+  <div class="ef-table-wrap">
+    <table class="ef-table">
+      <thead>
+        <tr>
+          <th>Bin / Location</th>
+          <th>Provenance</th>
+          <th>Items / Day</th>
+          <th>Fill Rate (%/hr)</th>
+          <th>Peak Hour</th>
+          <th>Rejected %</th>
+          <th>Overflows (7d)</th>
+          <th>Scores (Add / Freq / Underuse)</th>
+          <th>Recommendation &amp; Reason</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in analytics.rows %}
+        <tr>
+          <td><strong>{{ row.bin.name }}</strong><br><small style="color:var(--ef-muted);">{{ row.bin.location }}</small></td>
+          <td>
+            <span class="ef-badge {% if row.is_demo %}ef-badge-demo{% else %}ef-badge-live{% endif %}">
+              {{ row.data_source_label }}
+            </span>
+          </td>
+          <td><strong>{{ row.items_per_day }}</strong></td>
+          <td>{{ row.fill_rate_pct_hr }}%/hr</td>
+          <td>{{ row.peak_hour }}</td>
+          <td>{{ row.rejected_share_pct }}%</td>
+          <td>{{ row.overflow_events_7d }}</td>
+          <td><code>{{ row.recommendation.scores.add_bin }} / {{ row.recommendation.scores.increase_collection }} / {{ row.recommendation.scores.underuse }}</code></td>
+          <td>
+            <span class="ef-badge ef-badge-{{ row.recommendation.badge }}">{{ row.recommendation.action }}</span>
+            <div class="ef-kpi-note">{{ row.recommendation.reason }}</div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="ef-empty">No bins registered yet.</div>
+  {% endif %}
+</div>
+
+<!-- 4. Suggested Collection Order -->
+<div class="ef-card">
+  <h2>Suggested Collection Order (By Current Max Fill %)</h2>
+  {% if analytics.collection_order %}
+  <div class="ef-table-wrap">
+    <table class="ef-table">
+      <thead><tr><th>Stop #</th><th>Bin</th><th>Location</th><th>Current Max Fill</th><th>Data Source</th></tr></thead>
+      <tbody>
+        {% for row in analytics.collection_order %}
+        <tr>
+          <td><strong>#{{ forloop.counter }}</strong></td>
+          <td>{{ row.bin.name }}</td>
+          <td>{{ row.bin.location }}</td>
+          <td><strong>{{ row.current_max_fill }}%</strong></td>
+          <td><span class="ef-badge {% if row.is_demo %}ef-badge-demo{% else %}ef-badge-live{% endif %}">{{ row.data_source_label }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="ef-empty">No current valid fill readings available to order collection stops.</div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/placement_map.js' %}"></script>
+{% endblock %}

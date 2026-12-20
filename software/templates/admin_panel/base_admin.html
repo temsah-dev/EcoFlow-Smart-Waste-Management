@@ -1,0 +1,49 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Admin | EcoFlow SWMS{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+  {% block head_extra %}{% endblock %}
+</head>
+<body class="ef-admin-body">
+  <header class="ef-topbar">
+    <a href="{% url 'admin_overview' %}" class="ef-brand">
+      <span>&#9851;</span> EcoFlow Admin
+    </a>
+    <nav class="ef-nav">
+      <a href="{% url 'admin_overview' %}" class="{% if nav == 'overview' %}active{% endif %}">Overview</a>
+      <a href="{% url 'admin_alerts' %}" class="{% if nav == 'alerts' %}active{% endif %}">Alerts</a>
+      <a href="{% url 'admin_operator' %}" class="{% if nav == 'operator' %}active{% endif %}">Operator</a>
+      <a href="{% url 'admin_history' %}" class="{% if nav == 'history' %}active{% endif %}">History</a>
+      <a href="{% url 'admin_composition' %}" class="{% if nav == 'composition' %}active{% endif %}">Composition</a>
+      <a href="{% url 'admin_students' %}" class="{% if nav == 'students' %}active{% endif %}">Students</a>
+      <a href="/admin-panel/placement/" class="{% if nav == 'placement' %}active{% endif %}">Placement</a>
+      <a href="{% url 'admin_settings' %}" class="{% if nav == 'settings' %}active{% endif %}">Calibration &amp; Settings</a>
+      <a href="{% url 'health_page' %}" class="{% if nav == 'health' %}active{% endif %}">/health</a>
+      <a href="{% url 'admin_presentation_live' %}" class="ef-nav-live" target="_blank" rel="noopener">Projector View</a>
+      {% if user.is_authenticated %}
+      <form action="/logout/" method="POST">
+        {% csrf_token %}
+        <button type="submit" class="ef-btn-logout">Logout</button>
+      </form>
+      {% endif %}
+    </nav>
+  </header>
+
+  <main class="ef-container">
+    {% if messages %}
+      {% for msg in messages %}
+        <div class="ef-banner {% if msg.tags == 'error' %}ef-banner-crit{% elif msg.tags == 'warning' %}ef-banner-warn{% else %}ef-banner-ok{% endif %}">
+          <span>{{ msg }}</span>
+        </div>
+      {% endfor %}
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

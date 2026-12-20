@@ -1,0 +1,122 @@
+{% extends "admin_panel/base_admin.html" %}
+{% load static %}
+{% block title %}History | EcoFlow Admin{% endblock %}
+
+{% block content %}
+<div class="ef-page-head">
+  <div>
+    <h1>Fill-Level History &amp; Item Events</h1>
+    <p class="ef-subtitle">Time series of ultrasonic surface height (%) and audited classification events.</p>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <a href="{% url 'admin_export_events_csv' %}" class="ef-btn ef-btn-secondary">Export Events CSV</a>
+    <a href="{% url 'admin_export_readings_csv' %}" class="ef-btn ef-btn-secondary">Export Readings CSV</a>
+  </div>
+</div>
+
+<div class="ef-card">
+  <form method="GET" style="display:flex; gap:12px; align-items:end; flex-wrap:wrap; margin-bottom:14px;">
+    <div class="ef-field" style="min-width:220px;">
+      <label for="bin_id">Bin</label>
+      <select name="bin_id" id="bin_id" onchange="this.form.submit()">
+        {% for b in bins %}
+          <option value="{{ b.id }}" {% if selected_bin and b.id == selected_bin.id %}selected{% endif %}>
+            {{ b.name }} {% if b.is_demo %}[DEMO DATA]{% else %}[LIVE]{% endif %}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="display:flex; gap:6px;">
+      {% for rk in "1h,24h,7d,30d"|cut:"," %}
+      {% endfor %}
+      <a href="?{% if selected_bin %}bin_id={{ selected_bin.id }}&amp;{% endif %}range=1h" class="ef-btn {% if range_key == '1h' %}ef-btn-primary{% else %}ef-btn-secondary{% endif %}">1h</a>
+      <a href="?{% if selected_bin %}bin_id={{ selected_bin.id }}&amp;{% endif %}range=24h" class="ef-btn {% if range_key == '24h' %}ef-btn-primary{% else %}ef-btn-secondary{% endif %}">24h</a>
+      <a href="?{% if selected_bin %}bin_id={{ selected_bin.id }}&amp;{% endif %}range=7d" class="ef-btn {% if range_key == '7d' %}ef-btn-primary{% else %}ef-btn-secondary{% endif %}">7d</a>
+      <a href="?{% if selected_bin %}bin_id={{ selected_bin.id }}&amp;{% endif %}range=30d" class="ef-btn {% if range_key == '30d' %}ef-btn-primary{% else %}ef-btn-secondary{% endif %}">30d</a>
+    </div>
+  </form>
+
+  {% if legacy_count > 0 %}
+    <div class="ef-banner ef-banner-warn">
+      {{ legacy_count }} legacy all-zero reading(s) in this range are marked unreliable (excluded from chart lines, preserved in DB &amp; CSV).
+    </div>
+  {% endif %}
+
+  <div style="height:290px;">
+    <canvas id="fillHistoryChart"></canvas>
+  </div>
+</div>
+
+<div class="ef-card">
+  <h2>Recent Item Events</h2>
+  {% if events %}
+  <div class="ef-table-wrap">
+    <table class="ef-table">
+      <thead>
+        <tr>
+          <th>Time (UTC)</th>
+          <th>Bin</th>
+          <th>Student</th>
+          <th>Material</th>
+          <th>Confidence</th>
+          <th>Source</th>
+          <th>Points</th>
+          <th>Data</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ev in events %}
+        <tr>
+          <td>{{ ev.created_at|date:"Y-m-d H:i:s" }}</td>
+          <td>{{ ev.bin.name }}</td>
+          <td>{{ ev.user.phone_number|default:"—" }}</td>
+          <td><strong>{{ ev.material }}</strong></td>
+          <td>{{ ev.confidence|floatformat:2 }}</td>
+          <td>
+            {{ ev.source }}{% if ev.override_key %} [{{ ev.override_key }}]{% endif %}
+            {% if ev.is_rejected %}<span class="ef-badge ef-badge-warn">REJECTED</span>{% endif %}
+          </td>
+          <td>+{{ ev.points }}</td>
+          <td>
+            <span class="ef-badge {% if ev.is_demo %}ef-badge-demo{% else %}ef-badge-live{% endif %}">
+              {% if ev.is_demo %}DEMO DATA{% else %}LIVE{% endif %}
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="ef-empty">No item events in this time range.</div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'vendor/chart.umd.min.js' %}"></script>
+<script>
+(function () {
+  var payload = {{ chart_json|safe }};
+  var ctx = document.getElementById("fillHistoryChart");
+  if (!ctx || typeof Chart === "undefined") return;
+  new Chart(ctx, {
+    type: "line",
+    data: {
+      labels: payload.labels,
+      datasets: [
+        { label: "Paper (%)", data: payload.paper, borderColor: "#2563eb", spanGaps: true, tension: 0.25 },
+        { label: "Plastic (%)", data: payload.plastic, borderColor: "#16a34a", spanGaps: true, tension: 0.25 },
+        { label: "Metal (%)", data: payload.metal, borderColor: "#d97706", spanGaps: true, tension: 0.25 },
+        { label: "Other (%)", data: payload.other, borderColor: "#64748b", spanGaps: true, tension: 0.25 }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { y: { min: 0, max: 100, title: { display: true, text: "Fill Level (%)" } } }
+    }
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>EcoFlow — Smart Recycling · Engineering Presentation</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Full-Viewport Interactive Three.js 3D Stage -->
+  <canvas id="scene3d"></canvas>
+  <div class="studio-vignette"></div>
+
+  <!-- Top HUD Bar -->
+  <header class="top-hud">
+    <div class="brand-lockup">
+      <span class="brand-leaf" aria-hidden="true">
+        <svg viewBox="0 0 28 28" width="18" height="18">
+          <path d="M12 22 C4 18, 4 9, 9 5 C14 9, 14 17, 12 22 Z" fill="#238457"/>
+          <path d="M14 23 C13 13, 18 5, 25 3 C25 13, 21 20, 14 23 Z" fill="#2e9e6a"/>
+        </svg>
+      </span>
+      <span class="brand-name">EcoFlow</span>
+      <span class="brand-sep">|</span>
+      <span class="brand-sub">KSIU · ISF</span>
+    </div>
+
+    <div class="rubric-pill" id="rubricPill">Presentation Quality · 10%</div>
+
+    <div class="top-tools">
+      <button class="hud-btn" id="btnSort" title="Trigger simulated 3D Pan-Tilt sort (S)">
+        ▶ Sort <kbd>S</kbd>
+      </button>
+      <button class="hud-btn" id="btnExplode" title="Toggle 3D X-Ray / Exploded view (X)">
+        X-Ray <kbd>X</kbd>
+      </button>
+      <button class="hud-btn" id="btnHideUi" title="Pure 3D inspection & scroll zoom (H)">
+        3D Only <kbd>H</kbd>
+      </button>
+      <button class="hud-btn" id="btnQuality" title="Cycle graphics quality tier: High / Medium / Low (G)">
+        GFX: <span id="qualityLabel">High</span> <kbd>G</kbd>
+      </button>
+      <button class="hud-btn" id="btnQa" title="Open Jury Q&A Quick-Reference (Q)">
+        Q&amp;A <kbd>Q</kbd>
+      </button>
+      <button class="hud-btn" id="btnFs" title="Toggle Fullscreen (F)">
+        ⛶ <kbd>F</kbd>
+      </button>
+    </div>
+  </header>
+
+  <!-- Slide Content Stage -->
+  <main class="slide-stage align-left" id="slideStage">
+    <section class="slide-panel" id="slidePanel" aria-live="polite"></section>
+  </main>
+
+  <!-- Explicit Model Mode Tag + Illustrative Caption -->
+  <div class="stage-3d-badge pos-right" id="stage3dBadge">
+    <span class="mode-tag mode-poc" id="modeTag">PROTOTYPE (as built)</span>
+    <span id="modeCaption">Illustrative model · Drag to orbit</span>
+  </div>
+
+  <!-- Bottom Navigation Bar -->
+  <footer class="bottom-nav">
+    <div class="nav-controls">
+      <button class="nav-arrow" id="btnPrev" aria-label="Previous slide">←</button>
+      <div class="slide-counter" id="slideCounter"><strong>01</strong> / 14</div>
+      <button class="nav-arrow" id="btnNext" aria-label="Next slide">→</button>
+    </div>
+
+    <nav class="dot-track" id="dotTrack" aria-label="Slide navigation"></nav>
+
+    <div class="shortcut-hint">
+      <kbd>←</kbd><kbd>→</kbd> Slides · <kbd>S</kbd> Sort · <kbd>X</kbd> X-Ray · <kbd>G</kbd> Quality · <kbd>F</kbd> Fullscreen
+    </div>
+  </footer>
+
+  <!-- Jury Q&A Quick-Reference Drawer -->
+  <div class="qa-drawer" id="qaDrawer" role="dialog" aria-modal="true" aria-label="Jury Q&A Reference">
+    <div class="qa-modal">
+      <div class="qa-head">
+        <h3>Jury Q&amp;A Quick-Reference (Honest Engineering Answers)</h3>
+        <button class="btn-ghost" id="qaClose">Close (Esc)</button>
+      </div>
+      <div class="qa-list" id="qaList"></div>
+    </div>
+  </div>
+
+  <!-- 100% Offline Vendor Bundle + Textures + Logo Crops + Presentation -->
+  <script src="vendor/libs.bundle.js"></script>
+  <script src="config.js"></script>
+  <script src="assets/logos.js"></script>
+  <script src="textures.js"></script>
+  <script src="scene3d.js"></script>
+  <script src="slides.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

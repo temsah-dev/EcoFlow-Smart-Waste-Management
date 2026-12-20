@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}History | EcoFlow{% endblock %}
+
+{% block content %}
+
+<section class="dashboard-page">
+
+    <div class="dashboard-header">
+        <div>
+            <p class="dashboard-label">RECYCLING HISTORY</p>
+
+            <h1>Your Recycling History</h1>
+
+            <p class="dashboard-subtitle">
+                View all your previous recycling transactions.
+            </p>
+        </div>
+    </div>
+
+    {% if transactions %}
+
+        <div class="transactions-card">
+
+            {% for transaction in transactions %}
+
+                <div class="transaction-row">
+
+                    <div class="transaction-material">
+                        {% if transaction.material == "plastic" %}
+                            🧴
+                        {% elif transaction.material == "paper" %}
+                            📄
+                        {% elif transaction.material == "metal" %}
+                            🥫
+                        {% else %}
+                            ♻️
+                        {% endif %}
+                    </div>
+
+                    <div class="transaction-details">
+                        <h3>{{ transaction.material|title }}</h3>
+
+                        <p>
+                            {{ transaction.bin.name }}
+                        </p>
+                    </div>
+
+                    <div class="transaction-confidence">
+                        {{ transaction.confidence|floatformat:2 }}
+                    </div>
+
+                    <div class="transaction-points">
+                        +{{ transaction.points }} pts
+                    </div>
+
+                    <div class="transaction-date">
+                        {{ transaction.created_at|date:"d M Y, H:i" }}
+                    </div>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    {% else %}
+
+        <div class="empty-session-card">
+            <div class="empty-icon">📊</div>
+
+            <div>
+                <h3>No recycling history yet</h3>
+                <p>
+                    Your recycling transactions will appear here.
+                </p>
+            </div>
+        </div>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

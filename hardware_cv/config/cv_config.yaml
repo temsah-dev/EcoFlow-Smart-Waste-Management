@@ -1,0 +1,116 @@
+# EcoFlow SWMS Computer Vision & Bridge Configuration
+# ============================================================================
+# IMPORTANT (C8):
+# Presence thresholds, circular plate ROI, glare mask, and confidence threshold
+# below are CONSERVATIVE UNTUNED DEFAULTS estimated from empty_reference.jpg.
+# Re-tune them after running `scripts/collect_frames.py` under final room/LED
+# lighting and evaluating with `scripts/eval_offline.py`.
+# ============================================================================
+
+tuned_status: "UNTUNED_CONSERVATIVE_DEFAULTS"
+
+camera:
+  index: -1                   # -1 = auto-pick external red-plate USB camera (or set 0, 1, ...)
+  device_name: "USB2.0 Camera"  # External USB webcam fallback pin if red plate isn't visible yet
+  backend: "dshow"            # dshow | msmf | any (Windows AUKEY PC-W10)
+  width: 640
+  height: 480
+  warmup_frames: 20           # Discard initial AE/AWB ramp-up frames on open
+  lock_exposure: true         # Attempt driver-level auto-exposure lock
+  exposure: -6.0              # DirectShow log2 exposure value (driver-dependent)
+  lock_wb: true               # Attempt driver-level auto-WB lock
+  wb_temperature: 4600        # Fixed white balance temperature (K)
+  lock_gain: true
+  gain: 0.0
+  software_wb_norm: false     # Optional software normalization fallback if driver ignores locks
+
+presence:
+  # Circular plate ROI normalized to frame dimensions (excludes top wires/servo/box walls).
+  # Radius is normalized to min(width, height).
+  roi_cx_norm: 0.46
+  roi_cy_norm: 0.62
+  roi_radius_norm: 0.43
+
+  # Specular LED glare mask (ignores pure-white blown-out reflections present in both ref & live)
+  glare_v_threshold: 245
+  glare_s_max: 40
+  glare_dilate_px: 5
+
+  # Lab diff thresholds (after per-channel L*, a*, b* median drift subtraction inside ROI)
+  blur_kernel: 5
+  l_threshold: 20.0
+  ab_threshold: 16.0
+  ab_weight: 1.25             # Safe because a* and b* subtract ROI median AWB drift first
+  score_threshold: 21.0
+
+  # Hysteresis thresholds (fraction of ROI pixels)
+  # Tuned so small objects are detected while empty-plate AWB/exposure/glare shimmer
+  # and minor servo return backlash never cause false triggers or ITEM_STUCK.
+  enter_ratio: 0.025          # >= 2.5% of plate ROI changed to detect object
+  exit_ratio: 0.016           # <= 1.6% of plate ROI changed to confirm plate empty again
+  min_contour_area_ratio: 0.012  # Largest contiguous blob must be >= 1.2% of plate ROI
+
+  # Frame-to-frame motion gate (blocks hands/arms entering or leaving the plate, C11)
+  motion_pixel_threshold: 22.0
+  motion_max_ratio: 0.018     # Must stay <= 1.8% frame-to-frame change to be "settled"
+
+  # Multi-frame baseline capture & safe slow drift adaptation
+  baseline_capture_frames: 10
+  drift_enabled: true
+  drift_empty_seconds: 10.0   # Plate must be continuously empty this long before any drift adapt
+  drift_max_diff_ratio: 0.022 # Never adapt if diff exceeds 2.2%
+  drift_max_motion_ratio: 0.008
+  drift_alpha: 0.03           # Gentle EMA weight (absorbs ambient lighting changes cleanly)
+  drift_interval_seconds: 4.0 # Minimum seconds between drift EMA updates
+
+state_machine:
+  settle_frames: 8            # N consecutive stable (present + low-motion) frames before CLASSIFY
+  burst_frames: 5             # K frames classified & averaged per item
+  sample_interval_ms: 35      # Gap between burst frames (ms)
+  confidence_threshold: 0.70  # Min mean top-class probability; below -> UNCERTAIN
+  min_vote_agreement: 0.60    # Min fraction of burst frames agreeing on top class
+  uncertain_policy: "route_other"  # route_other | hold
+  wait_clear_frames: 8        # M consecutive empty frames after throw before returning to IDLE
+  post_throw_settle_s: 1.0    # Grace period after AI_DONE/DIST for bowl vibration to stop
+  object_detected_timeout_s: 12.0  # Watchdog if hand/unstable object never settles
+  sort_timeout_s: 15.0        # Max wait for Arduino AI_DONE after sending command (covers MG996R moveSlow)
+  stuck_timeout_s: 8.0        # After throw settles, if still occupied -> ITEM_STUCK (no auto re-sort)
+  require_user_id: true       # Require Arduino USER,<phone> before auto-sorting
+
+override:
+  award_points_on_override: true   # Flagged in event log; excluded from model accuracy stats
+  operator_host: "127.0.0.1"       # Local loopback only (C9)
+  operator_port: 8765
+
+serial:
+  port: "auto"                # "auto" detects Arduino by VID/PID/description; or COM5
+  baud: 9600
+  reconnect_interval_s: 2.0
+  sensor_poll_enabled: true        # Auto-probes firmware v2 in IDLE (falls back cleanly to legacy if no reply)
+  firmware_probe_timeout_s: 2.0
+  sensor_poll_interval_s: 5.0      # Poll all 4 ultrasonic sensors every 5s in IDLE when v2 firmware is present
+
+sensors:
+  # Default per-compartment calibration (cm). Blind zone warning below 5.0 cm (C6).
+  empty_cm: 40.0
+  full_cm: 5.0
+  min_valid_cm: 2.0
+  max_valid_cm: 400.0
+  filter_window: 5
+  # Arduino DIST order: d1, d2, d3, d4 -> paper, plastic, metal, other
+  sensor_order:
+    - paper
+    - plastic
+    - metal
+    - other
+
+backend:
+  api_base: "http://127.0.0.1:8000/api"
+  device_id: "ecoflow-bin-01"
+  auto_start_session: true
+  timeout_s: 3.0
+  queue_max_size: 200
+  retry_initial_backoff_s: 1.0
+  retry_max_backoff_s: 30.0
+  spool_file: "logs/upload_spool.jsonl"
+  event_log_file: "logs/events.jsonl"

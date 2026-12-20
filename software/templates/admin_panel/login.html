@@ -1,0 +1,42 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login | EcoFlow SWMS</title>
+  <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+</head>
+<body class="ef-admin-body">
+  <main class="ef-container" style="max-width:440px; padding-top:64px;">
+    <div class="ef-card">
+      <p class="ef-kpi-label" style="margin:0 0 6px;">ECOFLOW OPERATIONS</p>
+      <h1 style="margin:0 0 6px; font-size:1.5rem;">Admin Panel Login</h1>
+      <p class="ef-subtitle" style="margin-bottom:18px;">Staff credentials required. Student accounts cannot access admin operations.</p>
+
+      {% if error %}
+        <div class="ef-banner ef-banner-crit">{{ error }}</div>
+      {% endif %}
+
+      <form method="POST" action="{% url 'admin_login' %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next_url }}">
+        <div class="ef-field" style="margin-bottom:12px;">
+          <label for="id_phone">Admin Phone Number</label>
+          <input id="id_phone" type="text" name="phone_number" required autocomplete="username" placeholder="01099999999">
+        </div>
+        <div class="ef-field" style="margin-bottom:16px;">
+          <label for="id_pw">Password</label>
+          <input id="id_pw" type="password" name="password" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="ef-btn ef-btn-primary" style="width:100%;">Sign In to Admin</button>
+      </form>
+
+      <div style="margin-top:16px; display:flex; justify-content:space-between; font-size:0.85rem;">
+        <a href="/">Back to Student Site</a>
+        <a href="/health/">System /health</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

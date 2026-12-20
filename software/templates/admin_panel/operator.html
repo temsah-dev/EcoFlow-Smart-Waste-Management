@@ -1,0 +1,87 @@
+{% extends "admin_panel/base_admin.html" %}
+{% block title %}Operator Safety Net | EcoFlow Admin{% endblock %}
+
+{% block content %}
+<div class="ef-page-head">
+  <div>
+    <h1>Live Demo Operator Control</h1>
+    <p class="ef-subtitle">Backup for OpenCV keyboard keys when the CV window does not have OS focus. Calls local bridge (127.0.0.1) server-side with token auth.</p>
+  </div>
+  <div>
+    {% if bridge_online %}
+      <span class="ef-badge ef-badge-ok">BRIDGE REACHABLE</span>
+    {% else %}
+      <span class="ef-badge ef-badge-crit">BRIDGE UNREACHABLE</span>
+    {% endif %}
+  </div>
+</div>
+
+{% if not token_configured %}
+  <div class="ef-banner ef-banner-warn">
+    ECOFLOW_OPERATOR_TOKEN is not set in .env — operator buttons are disabled for security until configured.
+  </div>
+{% endif %}
+
+{% if bridge_status.is_stuck %}
+  <div class="ef-banner ef-banner-crit">
+    ITEM STUCK ON PLATE — auto re-sort is disabled. Remove the item, press Reset [H], or use a manual sort button below.
+  </div>
+{% endif %}
+
+<div class="ef-grid ef-grid-4" style="margin-bottom:16px;">
+  <div class="ef-kpi">
+    <div class="ef-kpi-label">CV State</div>
+    <div class="ef-kpi-value" style="font-size:1.3rem;">{{ bridge_status.cv_state|default:health.cv_state }}</div>
+    <div class="ef-kpi-note">{{ bridge_status.status_message|default:"Bridge offline" }}</div>
+  </div>
+  <div class="ef-kpi">
+    <div class="ef-kpi-label">Serial / Firmware</div>
+    <div class="ef-kpi-value" style="font-size:1.3rem;">{% if bridge_status.serial_connected %}Connected{% else %}Offline{% endif %}</div>
+    <div class="ef-kpi-note">{{ bridge_status.firmware_note|default:health.firmware_note }}</div>
+  </div>
+  <div class="ef-kpi">
+    <div class="ef-kpi-label">Active Student</div>
+    <div class="ef-kpi-value" style="font-size:1.3rem;">{{ bridge_status.active_phone|default:"None" }}</div>
+    <div class="ef-kpi-note">Session #{{ bridge_status.active_session_id|default:"—" }}</div>
+  </div>
+  <div class="ef-kpi">
+    <div class="ef-kpi-label">Overrides Logged</div>
+    <div class="ef-kpi-value" style="font-size:1.3rem;">{{ bridge_status.metrics.override_count|default:0 }}</div>
+    <div class="ef-kpi-note">Excluded from model accuracy stats</div>
+  </div>
+</div>
+
+<div class="ef-card">
+  <h2>1. Instant Sort Rescue</h2>
+  <p class="ef-subtitle" style="margin-bottom:14px;">Every button logs <code>source="manual_override"</code> and is NEVER counted as a model prediction in accuracy metrics.</p>
+  <form method="POST" class="ef-grid ef-grid-3" style="margin-bottom:16px;">
+    {% csrf_token %}
+    <button type="submit" name="action" value="force_sort" class="ef-btn ef-btn-primary ef-btn-big">
+      FORCE SORT NOW [S]
+    </button>
+    <button type="submit" name="action" value="rebaseline" class="ef-btn ef-btn-warn ef-btn-big">
+      RE-CAPTURE EMPTY BASELINE [B]
+    </button>
+    <button type="submit" name="action" value="reset" class="ef-btn ef-btn-danger ef-btn-big">
+      RESET / WAIT REMOVE [H]
+    </button>
+  </form>
+
+  <h2>2. Direct Manual Sort (Ignores Model)</h2>
+  <form method="POST" class="ef-grid ef-grid-4">
+    {% csrf_token %}
+    <button type="submit" name="action" value="manual_paper" class="ef-btn ef-btn-secondary ef-btn-big">Paper [P] &rarr; 'a'</button>
+    <button type="submit" name="action" value="manual_plastic" class="ef-btn ef-btn-secondary ef-btn-big">Plastic [L] &rarr; 'b'</button>
+    <button type="submit" name="action" value="manual_metal" class="ef-btn ef-btn-secondary ef-btn-big">Metal [M] &rarr; 'c'</button>
+    <button type="submit" name="action" value="manual_other" class="ef-btn ef-btn-secondary ef-btn-big">Other [O] &rarr; 'd'</button>
+  </form>
+</div>
+
+<div class="ef-card">
+  <h3>Focus Note &amp; H-Reset Behavior</h3>
+  <ul style="margin:6px 0 0; padding-left:18px; color:var(--ef-muted); font-size:0.9rem;">
+    <li><strong>OpenCV keyboard hotkeys</strong> (<code>S, P, M, L, O, H, B, D, Q</code>) only fire while the OpenCV camera window has Windows focus. Use this Admin Operator page whenever the browser is focused.</li>
+    <li><strong>Reset [H] safety:</strong> If an item is still on the plate when Reset is triggered, the state machine enters <code>WAIT_REMOVE</code> ("REMOVE ITEM FROM PLATE") and will NOT start a new sort until the plate clears.</li>
+  </ul>
+</div>
+{% endblock %}

@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | EcoFlow{% endblock %}
+
+{% block content %}
+
+<section class="dashboard-page">
+
+    <div class="dashboard-header">
+        <div>
+            <p class="dashboard-label">STUDENT DASHBOARD</p>
+
+            <h1>
+                Welcome back,
+                {{ user.first_name|default:user.phone_number }} 👋
+            </h1>
+
+            <p class="dashboard-subtitle">
+                Track your recycling activity and environmental impact.
+            </p>
+        </div>
+
+        <a href="/scan/?bin_id=1" class="primary-btn">
+            ♻ Start Recycling
+        </a>
+    </div>
+
+
+    <!-- Statistics -->
+
+    <div class="stats-grid">
+
+        <div class="stat-card">
+            <div class="stat-icon green">🏆</div>
+
+            <div>
+                <p>Total Points</p>
+                <h2>{{ total_points }}</h2>
+            </div>
+        </div>
+
+
+        <div class="stat-card">
+            <div class="stat-icon blue">♻️</div>
+
+            <div>
+                <p>Total Recycling</p>
+                <h2>{{ total_recycling }}</h2>
+            </div>
+        </div>
+
+
+        <div class="stat-card">
+            <div class="stat-icon orange">📱</div>
+
+            <div>
+                <p>Phone Number</p>
+                <h2 class="small-stat">
+                    {{ user.phone_number }}
+                </h2>
+            </div>
+        </div>
+
+
+        <div class="stat-card">
+            <div class="stat-icon purple">👤</div>
+
+            <div>
+                <p>Account</p>
+                <h2 class="small-stat">
+                    Student
+                </h2>
+            </div>
+        </div>
+
+    </div>
+
+
+    <!-- Active Session -->
+
+    <div class="dashboard-section">
+
+        <div class="section-title">
+            <div>
+                <p class="dashboard-label">CURRENT ACTIVITY</p>
+                <h2>Active Recycling Session</h2>
+            </div>
+        </div>
+
+
+        {% if active_session %}
+
+            <div class="active-session-card">
+
+                <div class="session-symbol">♻</div>
+
+                <div class="session-info">
+                    <h3>{{ active_session.bin.name }}</h3>
+
+                    <p>
+                        📍 {{ active_session.bin.location }}
+                    </p>
+
+                    <span class="session-status">
+                        ● Session Active
+                    </span>
+                </div>
+
+                <a
+                    href="/scan/?bin_id={{ active_session.bin.id }}"
+                    class="primary-btn"
+                >
+                    View Machine
+                </a>
+
+            </div>
+
+        {% else %}
+
+            <div class="empty-session-card">
+                <div class="empty-icon">📷</div>
+
+                <div>
+                    <h3>No active recycling session</h3>
+                    <p>
+                        Scan a machine QR code to start recycling.
+                    </p>
+                </div>
+
+                <a href="/scan/?bin_id=1" class="secondary-btn">
+                    Scan Machine
+                </a>
+            </div>
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- Recent Transactions -->
+
+    <div class="dashboard-section">
+
+        <div class="section-title">
+            <div>
+                <p class="dashboard-label">ACTIVITY</p>
+                <h2>Recent Recycling</h2>
+            </div>
+
+            <a href="{% url 'history' %}" class="view-link">View All →</a>
+        </div>
+
+
+        {% if recent_transactions %}
+
+            <div class="transactions-card">
+
+                {% for transaction in recent_transactions %}
+
+                    <div class="transaction-row">
+
+                        <div class="transaction-material">
+                            {% if transaction.material == "plastic" %}
+                                🧴
+                            {% elif transaction.material == "paper" %}
+                                📄
+                            {% elif transaction.material == "metal" %}
+                                🥫
+                            {% else %}
+                                ♻️
+                            {% endif %}
+                        </div>
+
+                        <div class="transaction-details">
+                            <h3>
+                                {{ transaction.material|title }}
+                            </h3>
+
+                            <p>
+                                {{ transaction.bin.name }}
+                            </p>
+                        </div>
+
+                        <div class="transaction-confidence">
+                            {{ transaction.confidence|floatformat:2 }}
+                        </div>
+
+                        <div class="transaction-points">
+                            +{{ transaction.points }} pts
+                        </div>
+
+                        <div class="transaction-date">
+                            {{ transaction.created_at|date:"d M Y, H:i" }}
+                        </div>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="empty-session-card">
+                <div class="empty-icon">📊</div>
+
+                <div>
+                    <h3>No recycling transactions yet</h3>
+                    <p>
+                        Your recycling history will appear here.
+                    </p>
+                </div>
+            </div>
+
+        {% endif %}
+
+    </div>
+
+</section>
+
+{% endblock %}

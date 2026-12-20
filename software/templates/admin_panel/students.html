@@ -1,0 +1,81 @@
+{% extends "admin_panel/base_admin.html" %}
+{% load static %}
+{% block title %}Students Overview | EcoFlow Admin{% endblock %}
+
+{% block content %}
+<div class="ef-page-head">
+  <div>
+    <h1>Students Overview</h1>
+    <p class="ef-subtitle">Leaderboard, total reward points issued, and daily recycling activity (LIVE student transactions only).</p>
+  </div>
+</div>
+
+<div class="ef-grid ef-grid-3" style="margin-bottom:16px;">
+  <div class="ef-kpi">
+    <div class="ef-kpi-label">Registered Students</div>
+    <div class="ef-kpi-value">{{ students|length }}</div>
+  </div>
+  <div class="ef-kpi">
+    <div class="ef-kpi-label">Total Points Issued</div>
+    <div class="ef-kpi-value">{{ total_points_issued }}</div>
+  </div>
+  <div class="ef-kpi">
+    <div class="ef-kpi-label">Data Scope</div>
+    <div class="ef-kpi-value" style="font-size:1.1rem;"><span class="ef-badge ef-badge-live">LIVE STUDENTS</span></div>
+    <div class="ef-kpi-note">Simulator DEMO events never award real student points</div>
+  </div>
+</div>
+
+<div class="ef-card">
+  <h2>Daily Activity (Last 14 Days)</h2>
+  <div style="height:240px;"><canvas id="studentDailyChart"></canvas></div>
+</div>
+
+<div class="ef-card">
+  <h2>Student Leaderboard</h2>
+  {% if students %}
+  <div class="ef-table-wrap">
+    <table class="ef-table">
+      <thead>
+        <tr><th>Rank</th><th>Name</th><th>Phone</th><th>Live Items</th><th>Total Points</th></tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+        <tr>
+          <td><strong>#{{ forloop.counter }}</strong></td>
+          <td>{{ s.get_full_name|default:s.phone_number }}</td>
+          <td>{{ s.phone_number }}</td>
+          <td>{{ s.item_count }}</td>
+          <td><strong>{{ s.points }} pts</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="ef-empty">No registered students yet.</div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'vendor/chart.umd.min.js' %}"></script>
+<script>
+(function () {
+  var d = {{ daily_json|safe }};
+  var ctx = document.getElementById("studentDailyChart");
+  if (!ctx || typeof Chart === "undefined") return;
+  new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: d.labels,
+      datasets: [
+        { label: "Items Recycled", data: d.items, backgroundColor: "#16a34a" },
+        { label: "Points Issued", data: d.points, backgroundColor: "#2563eb" }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,101 @@
+{% extends "admin_panel/base_admin.html" %}
+{% load static %}
+{% block title %}Waste Composition | EcoFlow Admin{% endblock %}
+
+{% block content %}
+<div class="ef-page-head">
+  <div>
+    <h1>Waste Composition (Item Counts Only — Never kg)</h1>
+    <p class="ef-subtitle">Counts per material class, rejected share, and model-only confidence (manual overrides excluded).</p>
+  </div>
+  <div style="display:flex; gap:6px; flex-wrap:wrap;">
+    <a href="?period=day&amp;scope={{ scope }}" class="ef-btn {% if period == 'day' %}ef-btn-primary{% else %}ef-btn-secondary{% endif %}">24h</a>
+    <a href="?period=week&amp;scope={{ scope }}" class="ef-btn {% if period == 'week' %}ef-btn-primary{% else %}ef-btn-secondary{% endif %}">7 Days</a>
+    <a href="?period=all&amp;scope={{ scope }}" class="ef-btn {% if period == 'all' %}ef-btn-primary{% else %}ef-btn-secondary{% endif %}">All Time</a>
+    <span style="width:10px;"></span>
+    <a href="?period={{ period }}&amp;scope=live" class="ef-btn {% if scope == 'live' %}ef-btn-primary{% else %}ef-btn-secondary{% endif %}">LIVE Only</a>
+    <a href="?period={{ period }}&amp;scope=demo" class="ef-btn {% if scope == 'demo' %}ef-btn-primary{% else %}ef-btn-secondary{% endif %}">DEMO Only</a>
+    <a href="?period={{ period }}&amp;scope=all" class="ef-btn {% if scope == 'all' %}ef-btn-primary{% else %}ef-btn-secondary{% endif %}">All</a>
+  </div>
+</div>
+
+{% if scope == "demo" %}
+  <div class="ef-banner ef-banner-demo">Showing DEMO DATA only (simulated/seeded events).</div>
+{% endif %}
+
+<div class="ef-grid ef-grid-4" style="margin-bottom:16px;">
+  <div class="ef-kpi">
+    <div class="ef-kpi-label">Total Items Sorted</div>
+    <div class="ef-kpi-value">{{ total_items }}</div>
+    <div class="ef-kpi-note">Item counts only (sensors measure height, not weight)</div>
+  </div>
+  <div class="ef-kpi">
+    <div class="ef-kpi-label">Avg Model Confidence</div>
+    <div class="ef-kpi-value">{% if avg_conf_pct != None %}{{ avg_conf_pct }}%{% else %}N/A{% endif %}</div>
+    <div class="ef-kpi-note">Strictly <code>source="model"</code> ({{ model_count }} predictions; {{ override_count }} overrides excluded)</div>
+  </div>
+  <div class="ef-kpi">
+    <div class="ef-kpi-label">Rejected / Uncertain</div>
+    <div class="ef-kpi-value">{{ rejected_count }} ({{ rejected_pct }}%)</div>
+    <div class="ef-kpi-note">Low confidence / split vote routed to other</div>
+  </div>
+  <div class="ef-kpi">
+    <div class="ef-kpi-label">Dataset Test Accuracy</div>
+    <div class="ef-kpi-value">{% if dataset_metrics %}{{ dataset_metrics.accuracy_pct }}%{% else %}N/A{% endif %}</div>
+    <div class="ef-kpi-note">Held-out public-dataset split ({{ dataset_metrics.samples|default:0 }} imgs) &mdash; <strong>NOT live webcam accuracy</strong></div>
+  </div>
+</div>
+
+<div class="ef-grid ef-grid-2">
+  <div class="ef-card">
+    <h2>Item Counts by Class</h2>
+    <div style="height:260px;"><canvas id="compBarChart"></canvas></div>
+  </div>
+  <div class="ef-card">
+    <h2>Accuracy Honesty Note (Dataset vs Live)</h2>
+    <p style="color:var(--ef-muted); font-size:0.9rem;">
+      <strong>Dataset Test Accuracy:</strong> {% if dataset_metrics %}{{ dataset_metrics.accuracy_pct }}% (macro-F1 {{ dataset_metrics.macro_f1_pct }}% across {{ dataset_metrics.samples }} held-out dataset images, model <code>{{ dataset_metrics.model_name }}</code>){% else %}Not found{% endif %}.
+    </p>
+    <p style="color:var(--ef-muted); font-size:0.9rem;">
+      <strong>Live Webcam Accuracy:</strong> Measured separately via <code>hardware_cv/scripts/eval_offline.py</code> on real frames captured under final room/LED lighting with <code>collect_frames.py</code>. Never merged with dataset accuracy.
+    </p>
+    <table class="ef-table" style="margin-top:10px;">
+      <thead><tr><th>Class</th><th>Item Count</th></tr></thead>
+      <tbody>
+        <tr><td>Paper</td><td><strong>{{ counts.paper }}</strong></td></tr>
+        <tr><td>Plastic</td><td><strong>{{ counts.plastic }}</strong></td></tr>
+        <tr><td>Metal</td><td><strong>{{ counts.metal }}</strong></td></tr>
+        <tr><td>Other</td><td><strong>{{ counts.other }}</strong></td></tr>
+        <tr><td>Unknown (Legacy)</td><td>{{ counts.unknown }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'vendor/chart.umd.min.js' %}"></script>
+<script>
+(function () {
+  var counts = {{ counts_json|safe }};
+  var ctx = document.getElementById("compBarChart");
+  if (!ctx || typeof Chart === "undefined") return;
+  new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: ["Paper", "Plastic", "Metal", "Other", "Unknown (Legacy)"],
+      datasets: [{
+        label: "Item Count",
+        data: [counts.paper, counts.plastic, counts.metal, counts.other, counts.unknown],
+        backgroundColor: ["#2563eb", "#16a34a", "#d97706", "#64748b", "#cbd5e1"]
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+    }
+  });
+})();
+</script>
+{% endblock %}

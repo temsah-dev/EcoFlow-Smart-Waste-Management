@@ -1,0 +1,74 @@
+{% extends "admin_panel/base_admin.html" %}
+{% block title %}Alerts | EcoFlow Admin{% endblock %}
+
+{% block content %}
+<div class="ef-page-head">
+  <div>
+    <h1>System Alerts</h1>
+    <p class="ef-subtitle">Fill threshold crossings, blind-zone warnings, offline units, and stuck-item alerts.</p>
+  </div>
+  <div style="display:flex; gap:6px;">
+    <a href="?show=active" class="ef-btn {% if show == 'active' %}ef-btn-primary{% else %}ef-btn-secondary{% endif %}">Active</a>
+    <a href="?show=resolved" class="ef-btn {% if show == 'resolved' %}ef-btn-primary{% else %}ef-btn-secondary{% endif %}">Resolved</a>
+    <a href="?show=all" class="ef-btn {% if show == 'all' %}ef-btn-primary{% else %}ef-btn-secondary{% endif %}">All</a>
+  </div>
+</div>
+
+<div class="ef-card">
+  {% if alerts %}
+  <div class="ef-table-wrap">
+    <table class="ef-table">
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>Bin</th>
+          <th>Compartment</th>
+          <th>Severity</th>
+          <th>Message</th>
+          <th>Data</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in alerts %}
+        <tr>
+          <td>{{ a.created_at|date:"Y-m-d H:i:s" }}</td>
+          <td><strong>{{ a.bin.name }}</strong></td>
+          <td>{{ a.compartment }}</td>
+          <td>
+            <span class="ef-badge {% if a.severity == 'critical' %}ef-badge-crit{% else %}ef-badge-warn{% endif %}">{{ a.severity }}</span>
+          </td>
+          <td>{{ a.message }}</td>
+          <td>
+            <span class="ef-badge {% if a.is_demo %}ef-badge-demo{% else %}ef-badge-live{% endif %}">
+              {% if a.is_demo %}DEMO DATA{% else %}LIVE{% endif %}
+            </span>
+          </td>
+          <td>
+            {% if a.is_resolved %}<span class="ef-badge ef-badge-ok">Resolved</span>
+            {% elif a.is_acknowledged %}<span class="ef-badge ef-badge-warn">Acknowledged</span>
+            {% else %}<span class="ef-badge ef-badge-crit">Open</span>{% endif %}
+          </td>
+          <td>
+            {% if not a.is_resolved %}
+            <form method="POST" style="display:inline-flex; gap:6px;">
+              {% csrf_token %}
+              <input type="hidden" name="alert_id" value="{{ a.id }}">
+              {% if not a.is_acknowledged %}
+                <button type="submit" name="action" value="ack" class="ef-btn ef-btn-secondary">Ack</button>
+              {% endif %}
+              <button type="submit" name="action" value="resolve" class="ef-btn ef-btn-primary">Resolve</button>
+            </form>
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="ef-empty">No alerts in this view.</div>
+  {% endif %}
+</div>
+{% endblock %}

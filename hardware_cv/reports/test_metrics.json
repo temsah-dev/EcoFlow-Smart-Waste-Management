@@ -1,0 +1,66 @@
+{
+  "accuracy": 0.9556135770234987,
+  "macro_f1": 0.9483479842263143,
+  "per_class": [
+    {
+      "precision": 0.9375,
+      "recall": 0.967741935483871,
+      "f1": 0.9523809523809523,
+      "support": 62
+    },
+    {
+      "precision": 0.9278350515463918,
+      "recall": 0.9278350515463918,
+      "f1": 0.9278350515463918,
+      "support": 97
+    },
+    {
+      "precision": 0.9868421052631579,
+      "recall": 0.9933774834437086,
+      "f1": 0.9900990099009901,
+      "support": 151
+    },
+    {
+      "precision": 0.9428571428571428,
+      "recall": 0.9041095890410958,
+      "f1": 0.923076923076923,
+      "support": 73
+    }
+  ],
+  "confusion_matrix": [
+    [
+      60,
+      1,
+      0,
+      1
+    ],
+    [
+      2,
+      90,
+      2,
+      3
+    ],
+    [
+      0,
+      1,
+      150,
+      0
+    ],
+    [
+      2,
+      5,
+      0,
+      66
+    ]
+  ],
+  "samples": 383,
+  "loss": 0.16385928473335645,
+  "class_names": [
+    "metal",
+    "other",
+    "paper",
+    "plastic"
+  ],
+  "model_name": "efficientnet_v2_s",
+  "checkpoint": "C:\\EcoFlow_SWMS\\new_computer_vision\\public4_cv_project\\models\\best_model.pt"
+}

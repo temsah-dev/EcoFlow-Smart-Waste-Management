@@ -1,0 +1,73 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>System /health | EcoFlow SWMS</title>
+  <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+</head>
+<body class="ef-admin-body">
+  <header class="ef-topbar">
+    <a href="/" class="ef-brand"><span>&#9851;</span> EcoFlow /health</a>
+    <nav class="ef-nav">
+      <a href="/admin-panel/">Admin Overview</a>
+      <a href="/admin-panel/operator/">Operator</a>
+      <a href="/health/?format=json">JSON</a>
+    </nav>
+  </header>
+  <main class="ef-container" style="max-width:960px;">
+    <div class="ef-page-head">
+      <div>
+        <h1>System Health Diagnostics</h1>
+        <p class="ef-subtitle">Updated {{ health.server_time_utc }} &bull; Honest live status of DB, Serial, Camera, CV Model, and Simulator.</p>
+      </div>
+      <span class="ef-badge {% if health.db_ok %}ef-badge-ok{% else %}ef-badge-crit{% endif %}">STATUS: {{ health.status|upper }}</span>
+    </div>
+
+    {% if not health.bridge_connected %}
+      <div class="ef-banner ef-banner-warn">
+        CV / Arduino bridge heartbeat is currently offline. Hardware fields below reflect offline state (not simulated).
+      </div>
+    {% endif %}
+
+    <div class="ef-grid ef-grid-3" style="margin-bottom:16px;">
+      <div class="ef-kpi">
+        <div class="ef-kpi-label">Database (SQLite WAL)</div>
+        <div class="ef-kpi-value">{% if health.db_ok %}OK{% else %}ERROR{% endif %}</div>
+      </div>
+      <div class="ef-kpi">
+        <div class="ef-kpi-label">Arduino Serial</div>
+        <div class="ef-kpi-value" style="font-size:1.3rem;">{% if health.serial_connected %}Connected{% else %}Disconnected{% endif %}</div>
+        <div class="ef-kpi-note">Port: {{ health.serial_port|default:"none" }} &bull; Firmware: <strong>{{ health.firmware_mode }}</strong> ({{ health.firmware_note }})</div>
+      </div>
+      <div class="ef-kpi">
+        <div class="ef-kpi-label">Camera &amp; CV Model</div>
+        <div class="ef-kpi-value" style="font-size:1.3rem;">{% if health.camera_ok %}Camera OK{% else %}Camera Offline{% endif %}</div>
+        <div class="ef-kpi-note">Model: {% if health.model_loaded %}{{ health.model_name }} loaded{% else %}Not connected{% endif %}</div>
+      </div>
+      <div class="ef-kpi">
+        <div class="ef-kpi-label">Current CV State</div>
+        <div class="ef-kpi-value" style="font-size:1.3rem;">{{ health.cv_state }}</div>
+        <div class="ef-kpi-note">Tuning: {{ health.tuned_status }}</div>
+      </div>
+      <div class="ef-kpi">
+        <div class="ef-kpi-label">Last Sensor Reading Age</div>
+        <div class="ef-kpi-value" style="font-size:1.3rem;">{% if health.last_reading_age_s != None %}{{ health.last_reading_age_s }}s{% else %}None yet{% endif %}</div>
+        <div class="ef-kpi-note">Heartbeat age: {% if health.last_heartbeat_age_s != None %}{{ health.last_heartbeat_age_s }}s{% else %}—{% endif %}</div>
+      </div>
+      <div class="ef-kpi">
+        <div class="ef-kpi-label">Simulator Mode</div>
+        <div class="ef-kpi-value" style="font-size:1.3rem;">{% if health.simulator_enabled %}ON (DEMO DATA){% else %}OFF (LIVE){% endif %}</div>
+        <div class="ef-kpi-note">Device token auth: {% if health.device_token_required %}Enforced{% else %}Dev bypass{% endif %}</div>
+      </div>
+    </div>
+
+    <div class="ef-card">
+      <h3>Upload Queue &amp; Camera Details</h3>
+      <p class="ef-subtitle">Queue depth: <strong>{{ health.upload_queue_depth }}</strong> &bull; Offline JSONL spool: <strong>{{ health.spooled_events }}</strong></p>
+      <p class="ef-subtitle">Camera lock report: <code>{{ health.camera_report|default:"No live bridge heartbeat" }}</code></p>
+    </div>
+  </main>
+</body>
+</html>
